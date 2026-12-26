@@ -99,6 +99,12 @@
           .legend i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
           .extra { display:flex; justify-content:space-between; border-top:1px solid var(--line); padding:12px 16px 14px; font-size:12px; }
           .extra span:first-child { color:var(--muted); }
+          .battery-level { margin:0 16px 14px; padding-top:12px; border-top:1px solid var(--line); }
+          .battery-level-heading { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+          .battery-level-heading span { font-size:12px; color:var(--muted); }
+          .battery-level-heading strong { font-size:22px; font-weight:500; }
+          .battery-level-track { height:6px; margin-top:8px; border-radius:999px; overflow:hidden; background:var(--line); }
+          .battery-level-fill { display:block; height:100%; width:0; border-radius:inherit; }
           .history { margin:0 16px 14px; padding-top:12px; border-top:1px solid var(--line); }
           .history-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
           .history-title { font-size:12px; color:var(--muted); }
@@ -170,6 +176,12 @@
               <div><i style="background:var(--solar)"></i>Solar <b id="share-solar"></b></div>
               <div><i style="background:var(--discharge)"></i>Battery <b id="share-battery"></b></div>
               <div><i style="background:var(--grid)"></i>Grid <b id="share-grid"></b></div>
+            </div>
+          </div>
+          <div class="battery-level">
+            <div class="battery-level-heading"><span>Battery level</span><strong id="battery-level-value"></strong></div>
+            <div class="battery-level-track" role="progressbar" aria-label="Battery level" aria-valuemin="0" aria-valuemax="100">
+              <span class="battery-level-fill"></span>
             </div>
           </div>
           <div class="history">
@@ -327,7 +339,9 @@
       text("#grid-state", grid === null ? "Unavailable" : grid >= IDLE_WATTS ? "Importing" : grid <= -IDLE_WATTS ? "Exporting" : "Idle");
       text("#battery", formatWatts(battery === null ? null : Math.abs(battery)));
       text("#battery-state", battery === null ? "Unavailable" : battery >= IDLE_WATTS ? "Charging" : battery <= -IDLE_WATTS ? "Discharging" : "Idle");
-      text("#soc", soc === null ? "—" : `${Number(soc.toFixed(1))}%`);
+      const socText = soc === null ? "—" : `${Number(soc.toFixed(1))}%`;
+      text("#soc", socText);
+      text("#battery-level-value", socText);
 
       this._flow("solar", solar, "var(--solar)");
       this._flow("grid", grid, grid < 0 ? "var(--export)" : "var(--grid)");
@@ -340,6 +354,13 @@
       fill.setAttribute("height", height);
       fill.style.fill = level <= 10 ? "var(--error-color, #db4437)" : level <= 30 ? "var(--warning-color, #ffa600)" : "var(--success-color, #43a047)";
       root.querySelector("#soc").style.fill = soc !== null && level <= 10 ? "var(--error-color, #db4437)" : "";
+      const levelBar = root.querySelector(".battery-level-track");
+      const levelFill = root.querySelector(".battery-level-fill");
+      levelFill.style.width = `${level}%`;
+      levelFill.style.background = fill.style.fill;
+      if (soc === null) levelBar.removeAttribute("aria-valuenow");
+      else levelBar.setAttribute("aria-valuenow", level);
+      levelBar.setAttribute("aria-valuetext", soc === null ? "Unavailable" : socText);
 
       const sunny = solar !== null && solar >= IDLE_WATTS;
       root.querySelector("#sun").style.opacity = sunny ? 1 : 0.2;
