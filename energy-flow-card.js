@@ -39,8 +39,20 @@
 
   class EnergyFlowCard extends HTMLElement {
     setConfig(config) {
-      requireEntities(config, ["solar_entity", "grid_import_entity", "grid_export_entity",
-        "load_entity", "battery_power_entity", "battery_soc_entity"]);
+      requireEntities(config, ["solar_entity", "grid_import_entity", "battery_power_entity", "battery_soc_entity"]);
+      for (const option of ["assume_no_grid_export", "estimate_load"]) {
+        if (config[option] !== undefined && typeof config[option] !== "boolean") {
+          throw new Error(`${option} must be a boolean`);
+        }
+      }
+      if (config.assume_no_grid_export && config.grid_export_entity) {
+        throw new Error("Specify grid_export_entity or assume_no_grid_export, not both");
+      }
+      if (config.estimate_load && config.load_entity) {
+        throw new Error("Specify load_entity or estimate_load, not both");
+      }
+      if (!config.assume_no_grid_export) requireEntities(config, ["grid_export_entity"]);
+      if (!config.estimate_load) requireEntities(config, ["load_entity"]);
       this._config = { title: "Power flow", extra_name: "Office meter", ...config };
       this._historySamples = null;
       this._historyError = false;
@@ -138,7 +150,7 @@
             <path class="icon" d="M221 143l19-15 19 15M225 141v16h30v-16M237 157v-10h6v10" style="stroke:var(--primary-color, #03a9f4)"/>
             <rect id="window-left" x="229" y="144" width="4" height="4" rx="1"/>
             <rect id="window-right" x="247" y="144" width="4" height="4" rx="1"/>
-            <text class="sub" x="240" y="182" text-anchor="middle">Home load</text>
+            <text class="sub" id="load-label" x="240" y="182" text-anchor="middle"></text>
             <text class="big" id="load" x="240" y="203" text-anchor="middle"></text>
 
             <rect class="node" x="313" y="197" width="150" height="76" rx="14"/>
@@ -280,11 +292,14 @@
 
       const solar = positive(power("solar_entity"));
       const gridImport = positive(power("grid_import_entity"));
-      const gridExport = positive(power("grid_export_entity"));
-      const load = positive(power("load_entity"));
+      const gridExport = config.assume_no_grid_export ? 0 : positive(power("grid_export_entity"));
       const battery = power("battery_power_entity");
       const soc = readNumber(this._hass, config.battery_soc_entity, PERCENT);
       const grid = gridImport === null || gridExport === null ? null : gridImport - gridExport;
+      const estimate = [solar, grid, battery].includes(null) ? null : solar + grid - battery;
+      const load = config.estimate_load
+        ? (estimate !== null && estimate >= 0 ? estimate : null)
+        : positive(power("load_entity"));
       const discharge = battery === null ? null : Math.max(0, -battery);
 
       let shares = null;
@@ -296,7 +311,8 @@
       }
 
       let status = "Mixed sources";
-      if ([solar, grid, load, battery].includes(null)) status = "Some readings unavailable";
+      if (config.estimate_load && estimate !== null && estimate < 0) status = "Load estimate inconsistent";
+      else if ([solar, grid, load, battery].includes(null)) status = "Some readings unavailable";
       else if (!shares) status = "Idle";
       else if (shares[0] >= 0.5) status = "Running mostly on solar";
       else if (shares[1] >= 0.5) status = "Running mostly on battery";
@@ -305,6 +321,7 @@
       text("h2", config.title);
       text(".status", status);
       text("#solar", formatWatts(solar));
+      text("#load-label", config.estimate_load ? "Estimated load" : "Home load");
       text("#load", formatWatts(load));
       text("#grid", formatWatts(grid === null ? null : Math.abs(grid)));
       text("#grid-state", grid === null ? "Unavailable" : grid >= IDLE_WATTS ? "Importing" : grid <= -IDLE_WATTS ? "Exporting" : "Idle");
@@ -344,7 +361,7 @@
       }
       this._renderHistory();
       root.querySelector("svg").setAttribute("aria-label",
-        `Solar ${formatWatts(solar)}, load ${formatWatts(load)}, ${root.querySelector("#grid-state").textContent} grid, battery ${root.querySelector("#battery-state").textContent}`);
+        `Solar ${formatWatts(solar)}, ${config.estimate_load ? "estimated load" : "load"} ${formatWatts(load)}, ${root.querySelector("#grid-state").textContent} grid, battery ${root.querySelector("#battery-state").textContent}`);
     }
   }
 

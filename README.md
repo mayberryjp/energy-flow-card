@@ -24,10 +24,30 @@ extra_entity: sensor.YOUR_OFFICE_METER   # optional
 extra_name: Office meter                 # optional
 ```
 
+For a site with no grid export and no load sensor, opt in to an estimated load:
+
+```yaml
+type: custom:energy-flow-card
+solar_entity: sensor.YOUR_PV_OUTPUT
+grid_import_entity: sensor.YOUR_GRID_IMPORT
+assume_no_grid_export: true
+estimate_load: true
+battery_power_entity: sensor.YOUR_BATTERY_POWER
+battery_soc_entity: sensor.YOUR_BATTERY_PERCENT
+```
+
+Use `assume_no_grid_export` only when there is no export. Otherwise, provide
+`grid_export_entity`. Likewise, use either `estimate_load` or `load_entity`,
+not both.
+
 ## How readings are interpreted
 
 - Power sensors must use `W` or `kW`; battery level must use `%`. Anything else shows as unavailable, not zero.
 - Positive battery power means charging and negative means discharging.
+- Estimated load is solar + grid import − grid export − battery power. It requires
+  readings from the same electrical system; conversion losses and measurement
+  differences can affect accuracy. Missing readings or an inconsistent negative
+  estimate are shown as unavailable.
 - "Where the load is coming from" is an estimate: it assigns solar first, then battery, then grid.
 - `extra_entity` is shown on its own and is not part of that calculation.
 - History comes from the Home Assistant recorder. Energy totals are estimated from power readings.
