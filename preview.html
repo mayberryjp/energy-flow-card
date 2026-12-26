@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Energy flow card preview</title>
+  <style>
+    body { --ha-card-background:#1c1c1c; --primary-text-color:#e1e1e1; --secondary-text-color:#a5a5a5; --divider-color:#353535; margin:0; padding:20px 16px; background:#111; color:#e1e1e1; font:14px Roboto, system-ui, sans-serif; min-height:100vh; }
+    header { max-width:992px; margin:0 auto 12px; }
+    p { margin:0 0 12px; color:#98a3b3; }
+    button { background:#252525; color:#e1e1e1; border:1px solid #353535; border-radius:6px; padding:7px 12px; margin:0 6px 6px 0; font:inherit; cursor:pointer; }
+    button[aria-pressed="true"] { border-color:#4a80ab; background:#22384a; }
+    main { display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-start; gap:16px; }
+    main > * { width:100%; max-width:492px; }
+  </style>
+  <script src="energy-flow-card.js" defer></script>
+</head>
+<body>
+  <header>
+    <p>Preview with sample data, not connected to Home Assistant</p>
+    <div id="scenarios"></div>
+  </header>
+  <main>
+    <energy-flow-card></energy-flow-card>
+  </main>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const ids = {
+        solar_entity: "sensor.demo_pv", grid_import_entity: "sensor.demo_grid_import",
+        grid_export_entity: "sensor.demo_grid_export", load_entity: "sensor.demo_load",
+        battery_power_entity: "sensor.demo_battery_power", battery_soc_entity: "sensor.demo_battery_soc",
+        extra_entity: "sensor.demo_office",
+      };
+      const scenarios = {
+        "From your screenshot": { pv: 343, in: 110, out: 0, load: 1428, battery: -975, soc: 4, office: 531.2 },
+        "Sunny midday": { pv: 4200, in: 0, out: 1100, load: 900, battery: 2200, soc: 62, office: 410 },
+        "Night on grid": { pv: 0, in: 780, out: 0, load: 780, battery: 0, soc: 5, office: 260 },
+      };
+      // Hours ago, and the battery power from that moment on.
+      const history = [[24, -620], [21, -380], [18, -290], [15, 0], [13.5, 420], [12, 1150], [11, 1466], [9.5, 980],
+        [8, 350], [6.5, 0], [5, -450], [3.5, -1023], [2.5, -760], [1, -540], [0.25, -975]];
+      const state = (value, unit = "W") => ({ state: String(value), attributes: { unit_of_measurement: unit } });
+      const cards = [document.querySelector("energy-flow-card")];
+      cards[0].setConfig(ids);
+
+      const show = (name) => {
+        const s = scenarios[name];
+        const hass = {
+          states: {
+            "sensor.demo_pv": state(s.pv), "sensor.demo_grid_import": state(s.in),
+            "sensor.demo_grid_export": state(s.out), "sensor.demo_load": state(s.load),
+            "sensor.demo_battery_power": state(s.battery), "sensor.demo_battery_soc": state(s.soc, "%"),
+            "sensor.demo_office": state(s.office),
+          },
+          callWS: async () => ({
+            "sensor.demo_battery_power": history.map(([ago, value]) => ({ s: String(value), lu: (Date.now() - ago * 3600000) / 1000 })),
+          }),
+        };
+        cards.forEach((card) => { card.hass = hass; });
+        document.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", button.textContent === name));
+      };
+
+      Object.keys(scenarios).forEach((name) => {
+        const button = document.createElement("button");
+        button.textContent = name;
+        button.addEventListener("click", () => show(name));
+        document.querySelector("#scenarios").append(button);
+      });
+      show("From your screenshot");
+    });
+  </script>
+</body>
+</html>
