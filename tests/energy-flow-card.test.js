@@ -108,6 +108,19 @@ test("keeps measured load and export behavior for existing configurations", () =
   assert.equal(card.shadowRoot.querySelector("#grid").textContent, "200 W");
 });
 
+test("shows an optional office meter in its own row", () => {
+  const card = render({
+    ...config,
+    grid_export_entity: "export",
+    load_entity: "load",
+    extra_entity: "office",
+    extra_name: "Office meter",
+  }, { ...states(), office: state(531.2) });
+  assert.equal(card.shadowRoot.querySelector("#extra-name").textContent, "Office meter");
+  assert.equal(card.shadowRoot.querySelector("#extra").textContent, "531 W");
+  assert.equal(card.shadowRoot.querySelector(".extra").hidden, false);
+});
+
 test("requires explicit options and rejects conflicting configurations", () => {
   const card = new EnergyFlowCard();
   assert.throws(() => card.setConfig(config), /grid_export_entity is required/);

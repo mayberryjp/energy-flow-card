@@ -24,6 +24,24 @@ extra_entity: sensor.YOUR_OFFICE_METER   # optional
 extra_name: Office meter                 # optional
 ```
 
+## Office dashboard example
+
+For a dashboard like the one shown in the preview, replace the entity IDs below
+with the matching Office sensors from **Developer Tools → States**:
+
+```yaml
+type: custom:energy-flow-card
+title: Office Power
+solar_entity: sensor.pv_output_power_w
+grid_import_entity: sensor.grid_import_power
+grid_export_entity: sensor.grid_export_power
+load_entity: sensor.load_power_w
+battery_power_entity: sensor.battery_power_w
+battery_soc_entity: sensor.YOUR_BATTERY_PERCENT
+extra_entity: sensor.office_vue_3_power_minute_average
+extra_name: Office meter
+```
+
 For a site with no grid export and no load sensor, opt in to an estimated load:
 
 ```yaml
