@@ -4,7 +4,7 @@
   const IDLE_WATTS = 5;
 
   const BASE_STYLE = `
-    :host { display:block; container-type:inline-size; font-family:Inter, var(--paper-font-body1_-_font-family, Roboto, sans-serif);
+    :host { display:block; container-type:inline-size; font-family:var(--paper-font-body1_-_font-family, Roboto, sans-serif);
       --solar:var(--energy-solar-color, #ff9800); --grid:var(--energy-grid-consumption-color, #488fc2);
       --export:var(--energy-grid-return-color, #8353d1); --charge:var(--energy-battery-in-color, #f06292);
       --discharge:var(--energy-battery-out-color, #4db6ac); --muted:var(--secondary-text-color, #666);
@@ -14,9 +14,8 @@
       background:var(--ha-card-background, var(--card-background-color, #fff));
       border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, #ddd));
       border-radius:var(--ha-card-border-radius, 12px); box-shadow:var(--ha-card-box-shadow, none); }
-    .header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px 6px; }
-    h2 { font-size:16px; font-weight:500; letter-spacing:0; margin:0; }
-    .status { font-size:12px; color:var(--muted); text-align:right; }
+    .header { padding:18px 16px 0; }
+    h2 { font-size:20px; font-weight:500; margin:0; }
   `;
 
   const readNumber = (hass, entityId, units) => {
@@ -65,30 +64,36 @@
       this.shadowRoot.innerHTML = `
         <style>
           ${BASE_STYLE}
-          svg { display:block; width:100%; height:auto; padding:4px 8px 0; }
-          text { fill:var(--primary-text-color, #212121); font-size:12px; }
-          text.sub { fill:var(--muted); font-size:10px; letter-spacing:.04em; text-transform:uppercase; }
-          text.big { font-size:16px; font-weight:500; letter-spacing:0; }
-          .node { fill:var(--ha-card-background, var(--card-background-color, #fff)); stroke:var(--line); stroke-width:1; }
-          .node-icon { stroke:none; }
-          .cable { fill:none; stroke:var(--line); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-          .glow { fill:none; stroke-width:9; stroke-linecap:round; opacity:0; }
-          .flow { fill:none; stroke-linecap:round; stroke-dasharray:2 12; opacity:0; animation:flow 1s linear infinite; }
+          .overview { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.08fr); gap:16px; padding:18px 16px 14px; align-items:stretch; }
+          .summary { min-width:0; display:flex; flex-direction:column; justify-content:center; }
+          .summary-label, .split-title { font-size:12px; color:var(--muted); }
+          .load-value { font-size:34px; font-weight:400; line-height:1.2; margin:7px 0 10px; white-space:nowrap; }
+          .load-value small { font-size:16px; color:var(--muted); }
+          .status { font-size:12px; min-height:30px; }
+          .bar { display:flex; height:6px; border-radius:4px; overflow:hidden; background:var(--line); margin-top:10px; }
+          .bar span { width:0; transition:width .4s ease; }
+          .legend { display:flex; flex-wrap:wrap; gap:5px 10px; margin-top:9px; font-size:10px; color:var(--muted); }
+          .legend b { color:var(--primary-text-color, #212121); font-weight:500; }
+          .legend i { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:4px; }
+          .diagram { border-radius:8px; background:var(--secondary-background-color, var(--card-background-color, #f3f3f3)); padding:8px; min-width:0; }
+          .diagram-label { font-size:10px; color:var(--muted); }
+          .diagram svg { display:block; width:100%; height:auto; }
+          .diagram text { fill:var(--primary-text-color, #212121); font-size:9px; font-weight:500; }
+          .node { fill:var(--ha-card-background, var(--card-background-color, #fff)); stroke-width:1; }
+          .cable { fill:none; stroke:var(--line); stroke-width:1.2; }
+          .glow { fill:none; stroke-width:4; opacity:0; }
+          .flow { fill:none; stroke-linecap:round; stroke-dasharray:2 8; opacity:0; animation:flow 1s linear infinite; }
           .flow.on { opacity:1; }
           .glow.on { opacity:.14; }
           .flow.reverse { animation-direction:reverse; }
-          @keyframes flow { from { stroke-dashoffset:16; } to { stroke-dashoffset:0; } }
+          @keyframes flow { from { stroke-dashoffset:10; } to { stroke-dashoffset:0; } }
           @media (prefers-reduced-motion:reduce) { .flow { animation:none; } }
-          .outline { fill:none; stroke:var(--muted); stroke-width:1.5; stroke-linejoin:round; }
-          .split { margin:0 16px 12px; padding:12px 0 10px; border-top:1px solid var(--line); }
-          .split-title { font-size:11px; color:var(--muted); margin-bottom:9px; }
-          .bar { display:flex; height:6px; border-radius:999px; overflow:hidden; background:var(--line); }
-          .bar span { width:0; transition:width .4s ease; }
-          .legend { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:9px; font-size:11px; }
-          .legend i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
-          .extra { display:flex; justify-content:space-between; border-top:1px solid var(--line); padding:12px 16px 14px; font-size:12px; }
-          .extra span:first-child { color:var(--muted); }
-          .history { margin:0 16px 14px; padding-top:12px; border-top:1px solid var(--line); }
+          .readings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 16px; padding:14px 16px; border-top:1px solid var(--line); }
+          .reading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; min-width:0; font-size:12px; }
+          .reading-label { color:var(--muted); }
+          .reading b { font-weight:500; white-space:nowrap; }
+          .extra { border-top:1px solid var(--line); padding:12px 16px; }
+          .history { padding:14px 16px; border-top:1px solid var(--line); }
           .history-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
           .history-title { font-size:12px; color:var(--muted); }
           .history-now { font-size:12px; }
@@ -100,63 +105,57 @@
           .history-stat { display:flex; justify-content:space-between; gap:8px; font-size:11px; }
           .history-stat span { color:var(--muted); }
           .history-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; }
+          .note { border-top:1px solid var(--line); padding:12px 16px; color:var(--muted); font-size:11px; }
           [hidden] { display:none; }
-          @container (max-width:380px) { text { font-size:15px; } text.sub { font-size:14px; } text.big { font-size:20px; } }
+          @container (max-width:380px) { .overview { grid-template-columns:1fr; } }
+          @container (max-width:300px) { .readings { grid-template-columns:1fr; } }
         </style>
         <ha-card>
-          <div class="header"><h2></h2><div class="status"></div></div>
-          <svg viewBox="0 0 440 324" role="img">
-            <rect class="node" x="36" y="38" width="140" height="86" rx="12"/>
-            <rect x="48" y="50" width="116" height="62" rx="13" style="fill:var(--ha-card-background, var(--card-background-color, #fff)); stroke:none"/>
-            <circle id="sun" cx="75" cy="78" r="12" style="fill:var(--solar)"/>
-            <path id="rays" d="M75 59v-5M75 102v-5M56 78h-5M99 78h-5M62 65l-4-4M88 65l4-4M62 91l-4 4M88 91l4 4" style="stroke:var(--solar)" stroke-width="1.5" stroke-linecap="round"/>
-            <text class="sub" x="106" y="69" text-anchor="start">Solar</text>
-            <text class="big" id="solar" x="106" y="92" text-anchor="start"></text>
-
-            <rect class="node" x="36" y="188" width="140" height="86" rx="12"/>
-            <rect x="48" y="200" width="116" height="62" rx="13" style="fill:var(--ha-card-background, var(--card-background-color, #fff)); stroke:none"/>
-            <path d="M69 223h30l-5 26H64Z" style="fill:var(--grid)" opacity=".25"/>
-            <path class="outline" d="M69 223h30l-5 26H64ZM77 223l-3 26M88 223l-3 26M67 232h31M66 241h31" style="stroke:var(--grid)"/>
-            <text class="sub" x="106" y="219" text-anchor="start">Grid</text>
-            <text class="big" id="grid" x="106" y="242" text-anchor="start"></text>
-            <text class="sub" id="grid-state" x="106" y="257" text-anchor="start"></text>
-
-            <rect class="node" x="150" y="116" width="140" height="108" rx="12"/>
-            <rect id="window-left" x="169" y="137" width="16" height="16" rx="4" style="fill:var(--line)"/>
-            <rect id="window-right" x="192" y="137" width="16" height="16" rx="4" style="fill:var(--line)"/>
-            <path d="M257 151l-37-25-37 25v52h74Z" style="fill:var(--solar)" opacity=".08"/>
-            <path d="M257 151l-37-25-37 25M183 151v52h74v-52M220 203v-24h18v24" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linejoin="round"/>
-            <text class="sub" x="220" y="177" text-anchor="middle">Load</text>
-            <text class="big" id="load" x="220" y="200" text-anchor="middle"></text>
-
-            <rect class="node" x="264" y="188" width="140" height="86" rx="12"/>
-            <rect x="276" y="200" width="116" height="62" rx="13" style="fill:var(--ha-card-background, #fff); stroke:none"/>
-            <rect x="288" y="213" width="25" height="36" rx="7" style="fill:var(--line)"/>
-            <rect id="soc-fill" x="291" y="245" width="19" height="0" rx="5"/>
-            <rect x="313" y="221" width="5" height="20" rx="2.5" style="fill:var(--muted)" opacity=".35"/>
-            <text class="sub" x="331" y="219" text-anchor="start">Battery</text>
-            <text class="big" id="battery" x="331" y="242" text-anchor="start"></text>
-            <text class="sub" id="battery-state" x="331" y="257" text-anchor="start"></text>
-            <text class="big" id="soc" x="300" y="237" text-anchor="middle" style="font-size:10px"></text>
-
-            <path class="cable" d="M106 124C106 154 150 154 150 170"/>
-            <path class="cable" d="M176 231H150"/>
-            <path class="cable" d="M290 231H264"/>
-            <path class="glow" id="glow-solar" d="M106 124C106 154 150 154 150 170"/>
-            <path class="glow" id="glow-grid" d="M176 231H150"/>
-            <path class="glow" id="glow-battery" d="M290 231H264"/>
-            <path class="flow" id="flow-solar" d="M106 124C106 154 150 154 150 170"/>
-            <path class="flow" id="flow-grid" d="M176 231H150"/>
-            <path class="flow" id="flow-battery" d="M290 231H264"/>
-          </svg>
-          <div class="split">
-            <div class="split-title">Where the load is coming from</div>
-            <div class="bar"><span style="background:var(--solar)"></span><span style="background:var(--discharge)"></span><span style="background:var(--grid)"></span></div>
-            <div class="legend">
-              <div><i style="background:var(--solar)"></i>Solar <b id="share-solar"></b></div>
-              <div><i style="background:var(--discharge)"></i>Battery <b id="share-battery"></b></div>
-              <div><i style="background:var(--grid)"></i>Grid <b id="share-grid"></b></div>
+          <div class="header"><h2></h2></div>
+          <div class="overview">
+            <div class="summary">
+              <div class="summary-label">Current load</div>
+              <div class="load-value"><span id="load"></span><small> W</small></div>
+              <div class="status"></div>
+              <div class="split-title">Estimated sources</div>
+              <div class="bar"><span style="background:var(--solar)"></span><span style="background:var(--discharge)"></span><span style="background:var(--grid)"></span></div>
+              <div class="legend">
+                <div><i style="background:var(--solar)"></i>Solar <b id="share-solar"></b></div>
+                <div><i style="background:var(--discharge)"></i>Battery <b id="share-battery"></b></div>
+                <div><i style="background:var(--grid)"></i>Grid <b id="share-grid"></b></div>
+              </div>
             </div>
+            <div class="diagram">
+              <div class="diagram-label">Power flow · live</div>
+              <svg viewBox="0 0 240 155" role="img">
+                <path class="cable" d="M120 32V65"/>
+                <path class="cable" d="M70 116L98 91"/>
+                <path class="cable" d="M170 116L142 91"/>
+                <path class="glow" id="glow-solar" d="M120 32V65"/>
+                <path class="glow" id="glow-grid" d="M70 116L98 91"/>
+                <path class="glow" id="glow-battery" d="M170 116L142 91"/>
+                <path class="flow" id="flow-solar" d="M120 32V65"/>
+                <path class="flow" id="flow-grid" d="M70 116L98 91"/>
+                <path class="flow" id="flow-battery" d="M170 116L142 91"/>
+                <rect class="node" x="88" y="10" width="64" height="24" rx="5" style="stroke:var(--solar)"/>
+                <circle cx="97" cy="22" r="2.5" style="fill:var(--solar)"/>
+                <text x="104" y="25">Solar</text>
+                <rect class="node" x="12" y="112" width="60" height="24" rx="5" style="stroke:var(--grid)"/>
+                <circle cx="21" cy="124" r="2.5" style="fill:var(--grid)"/>
+                <text x="28" y="127">Grid</text>
+                <rect class="node" x="168" y="112" width="60" height="24" rx="5" style="stroke:var(--discharge)"/>
+                <circle cx="177" cy="124" r="2.5" style="fill:var(--discharge)"/>
+                <text x="184" y="127">Battery</text>
+                <rect x="90" y="65" width="60" height="28" rx="5" style="fill:var(--primary-color, #03a9f4)"/>
+                <text x="120" y="82" text-anchor="middle" style="fill:var(--text-primary-color, #fff)">Home</text>
+              </svg>
+            </div>
+          </div>
+          <div class="readings">
+            <div class="reading"><span class="reading-label">Solar</span><b id="solar"></b></div>
+            <div class="reading"><span class="reading-label">Grid · <span id="grid-state"></span></span><b id="grid"></b></div>
+            <div class="reading"><span class="reading-label">Battery · <span id="battery-state"></span></span><b id="battery"></b></div>
+            <div class="reading"><span class="reading-label">Battery level</span><b id="soc"></b></div>
           </div>
           <div class="history">
             <div class="history-header">
@@ -175,7 +174,8 @@
               <div class="history-stat"><span>Peak discharge</span><b id="history-peak-discharge">—</b></div>
             </div>
           </div>
-          <div class="extra"><span id="extra-name"></span><span id="extra"></span></div>
+          <div class="extra reading"><span class="reading-label" id="extra-name"></span><b id="extra"></b></div>
+          <div class="note">Load sources are estimated from current readings. Battery history is estimated from recorded power.</div>
         </ha-card>`;
     }
 
@@ -261,7 +261,7 @@
       flow.classList.toggle("reverse", power < 0);
       flow.style.stroke = color;
       glow.style.stroke = color;
-      flow.style.strokeWidth = String(5 + Math.min(4, Math.round(Math.abs(power) / 700)));
+      flow.style.strokeWidth = String(1.5 + Math.min(1, Math.abs(power) / 3000));
       // Stepped speeds stop small sensor changes from making the animation jump.
       const seconds = Math.min(1.8, Math.max(0.4, 1.8 - Math.log10(Math.abs(power) / 50) * 0.7));
       flow.style.animationDuration = `${Math.round(seconds * 5) / 5}s`;
@@ -303,7 +303,8 @@
       text("h2", config.title);
       text(".status", status);
       text("#solar", formatWatts(solar));
-      text("#load", formatWatts(load));
+      text("#load", load === null ? "—" : Math.round(load).toLocaleString());
+      root.querySelector(".load-value small").hidden = load === null;
       text("#grid", formatWatts(grid === null ? null : Math.abs(grid)));
       text("#grid-state", grid === null ? "Unavailable" : grid >= IDLE_WATTS ? "Importing" : grid <= -IDLE_WATTS ? "Exporting" : "Idle");
       text("#battery", formatWatts(battery === null ? null : Math.abs(battery)));
@@ -314,23 +315,7 @@
       this._flow("grid", grid, grid < 0 ? "var(--export)" : "var(--grid)");
       this._flow("battery", battery === null ? null : -battery, battery > 0 ? "var(--charge)" : "var(--discharge)");
 
-      const level = soc === null ? 0 : Math.min(100, Math.max(0, soc));
-      const height = level > 0 ? Math.max(4, level * 0.36) : 0;
-      const fill = root.querySelector("#soc-fill");
-      fill.setAttribute("x", "291");
-      fill.setAttribute("y", 249 - height);
-      fill.setAttribute("width", "19");
-      fill.setAttribute("height", height);
-      fill.style.fill = level <= 10 ? "var(--error-color, #db4437)" : level <= 30 ? "var(--warning-color, #ffa600)" : "var(--success-color, #43a047)";
-      root.querySelector("#soc").style.fill = soc !== null && level <= 10 ? "var(--error-color, #db4437)" : "";
-
-      const sunny = solar !== null && solar >= IDLE_WATTS;
-      root.querySelector("#sun").style.opacity = sunny ? 1 : 0.2;
-      root.querySelector("#rays").style.opacity = sunny ? 1 : 0.1;
-      for (const id of ["#window-left", "#window-right"]) {
-        const windowRect = root.querySelector(id);
-        windowRect.style.fill = load >= IDLE_WATTS ? "var(--solar)" : "var(--line)";
-      }
+      root.querySelector("#soc").style.color = soc !== null && soc <= 10 ? "var(--error-color, #db4437)" : "";
 
       ["solar", "battery", "grid"].forEach((name, index) => {
         root.querySelectorAll(".bar span")[index].style.width = shares ? `${shares[index] * 100}%` : "0";
