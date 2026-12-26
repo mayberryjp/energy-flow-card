@@ -99,10 +99,9 @@
           .legend i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
           .extra { display:flex; justify-content:space-between; border-top:1px solid var(--line); padding:12px 16px 14px; font-size:12px; }
           .extra span:first-child { color:var(--muted); }
-          .battery-level { margin:0 16px 14px; padding-top:12px; border-top:1px solid var(--line); }
-          .battery-level-heading { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
-          .battery-level-heading span { font-size:12px; color:var(--muted); }
-          .battery-level-heading strong { font-size:22px; font-weight:500; }
+          .battery-level { margin:12px 16px 2px; padding-top:14px; border-top:1px solid var(--line); }
+          .battery-level-heading span { display:block; font-size:12px; color:var(--muted); }
+          .battery-level-heading strong { display:block; font-size:44px; font-weight:400; line-height:1.2; margin-top:4px; }
           .battery-level-track { height:6px; margin-top:8px; border-radius:999px; overflow:hidden; background:var(--line); }
           .battery-level-fill { display:block; height:100%; width:0; border-radius:inherit; }
           .history { margin:0 16px 14px; padding-top:12px; border-top:1px solid var(--line); }
@@ -126,6 +125,12 @@
         </style>
         <ha-card>
           <div class="header"><h2></h2><div class="status"></div></div>
+          <div class="battery-level">
+            <div class="battery-level-heading"><span>Battery level</span><strong id="battery-level-value"></strong></div>
+            <div class="battery-level-track" role="progressbar" aria-label="Battery level" aria-valuemin="0" aria-valuemax="100">
+              <span class="battery-level-fill"></span>
+            </div>
+          </div>
           <svg class="diagram" viewBox="0 0 480 292" role="img">
             <path class="cable" d="M93 90V111C93 146 135 151 180 151"/>
             <path class="cable" d="M167 234H195C207 234 207 226 207 218"/>
@@ -176,12 +181,6 @@
               <div><i style="background:var(--solar)"></i>Solar <b id="share-solar"></b></div>
               <div><i style="background:var(--discharge)"></i>Battery <b id="share-battery"></b></div>
               <div><i style="background:var(--grid)"></i>Grid <b id="share-grid"></b></div>
-            </div>
-          </div>
-          <div class="battery-level">
-            <div class="battery-level-heading"><span>Battery level</span><strong id="battery-level-value"></strong></div>
-            <div class="battery-level-track" role="progressbar" aria-label="Battery level" aria-valuemin="0" aria-valuemax="100">
-              <span class="battery-level-fill"></span>
             </div>
           </div>
           <div class="history">
