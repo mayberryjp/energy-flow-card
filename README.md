@@ -8,9 +8,20 @@ Open `preview.html` in a browser to see them with sample data.
 
 ## Install
 
+### Marketplace
+
+1. In **Settings → Marketplace**, select **Add from link**.
+2. Add `https://github.com/mayberryjp/energy-flow-card` and install the card.
+3. If you manage dashboard resources in YAML, add the resource shown in the install dialog.
+4. Reload your dashboard, then add a **Manual** card with the configuration below.
+
+### Manual installation
+
 1. Copy `energy-flow-card.js` to `/config/www/` in Home Assistant.
 2. Go to **Settings → Dashboards → Resources** and add `/local/energy-flow-card.js` as a **JavaScript module**.
-3. Add each card as a **Manual** card. Replace the entity IDs with yours, from **Developer Tools → States**.
+3. Reload your dashboard, then add a **Manual** card with the configuration below.
+
+Replace the entity IDs with yours, from **Developer Tools → States**.
 
 ```yaml
 type: custom:energy-flow-card
